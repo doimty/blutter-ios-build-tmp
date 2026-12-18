@@ -24,6 +24,15 @@ jobs:
       - name: Run blutter
         run: |
           python3 blutter/blutter.py "$GITHUB_WORKSPACE/ios_in" "$GITHUB_WORKSPACE/out" 2>&1 | tee "$GITHUB_WORKSPACE/blutter.log"
+      - name: Debug crash
+        if: always()
+        run: |
+          BIN="$GITHUB_WORKSPACE/blutter/bin/blutter_dartvm3.12.2_ios_arm64_no-compressed-ptrs"
+          if [ -x "$BIN" ]; then
+            sudo apt-get install -y gdb >/dev/null 2>&1 || true
+            gdb -batch -ex run -ex 'bt 30' --args "$BIN" -i "$GITHUB_WORKSPACE/ios_in/App" -o "$GITHUB_WORKSPACE/out" > "$GITHUB_WORKSPACE/gdb.log" 2>&1 || true
+            tail -40 "$GITHUB_WORKSPACE/gdb.log"
+          fi
       - name: Pack output
         if: always()
         run: |
@@ -35,5 +44,6 @@ jobs:
           path: |
             blutter-out.tgz
             blutter.log
+            gdb.log
           if-no-files-found: warn
           retention-days: 3
