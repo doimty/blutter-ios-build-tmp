@@ -256,12 +256,22 @@ void DartApp::loadFromClassTable(dart::IsolateGroup* ig)
 	fprintf(stderr, "DBG LCT loops done\n"); fflush(stderr);
 	// post process of classes
 	// map super class and native type class ids
+	size_t bad_super = 0;
 	for (auto dartCls : classes) {
 		if (dartCls == NULL)
 			continue;
 
-		if (dartCls->superCls)
-			dartCls->superCls = classes[(intptr_t)dartCls->superCls];
+		if (dartCls->superCls) {
+			intptr_t sci = (intptr_t)dartCls->superCls;
+			if (sci < 0 || sci >= (intptr_t)classes.size()) {
+				if (bad_super < 8) fprintf(stderr, "DBG LCT bad super id=%u sci=%ld\n", dartCls->id, (long)sci);
+				fflush(stderr);
+				++bad_super;
+				dartCls->superCls = nullptr;
+			} else {
+				dartCls->superCls = classes[sci];
+			}
+		}
 
 		// Dart create a new class for int, double, ... (do not know why built-in is not used)
 		if (dartCls->name == "int") dartIntCid = dartCls->id;
@@ -275,17 +285,21 @@ void DartApp::loadFromClassTable(dart::IsolateGroup* ig)
 		else if (dartCls->name == "Runes") dartRunesCid = dartCls->id;
 		else if (dartCls->name == "Future") dartFutureCid = dartCls->id;
 	}
+	fprintf(stderr, "DBG LCT post1 done bad_super=%zu\n", bad_super); fflush(stderr);
 
 	typeDb = std::unique_ptr<DartTypeDb>(new DartTypeDb(classes));
+	fprintf(stderr, "DBG LCT typeDb done\n"); fflush(stderr);
 
 	// complete the class info after super class is set
 	auto zone = dart::Thread::Current()->zone();
 	auto& interfaces = dart::Array::Handle(zone);
 	auto& type = dart::Type::Handle(zone);
+	size_t p2_i = 0;
 	for (auto dartCls : classes) {
 		if (dartCls == nullptr || dartCls->superCls == nullptr)
 			continue;
 
+		if ((p2_i++ % 500) == 0) { fprintf(stderr, "DBG LCT post2 i=%zu\n", p2_i); fflush(stderr); }
 		cls = dartCls->ptr;
 		auto dartType = typeDb->FindOrAdd(cls.DeclarationType());
 		dartCls->declarationType = dartType;
@@ -303,15 +317,29 @@ void DartApp::loadFromClassTable(dart::IsolateGroup* ig)
 		interfaces = cls.interfaces();
 		auto interfaces_len = interfaces.Length();
 		if (dartCls->is_transformed_mixin) {
-			type ^= interfaces.At(--interfaces_len);
-			dartCls->mixin = classes[type.type_class_id()];
-			ASSERT(dartCls->mixin);
+			if (interfaces_len <= 0) {
+				fprintf(stderr, "DBG LCT mixin empty interfaces id=%u\n", dartCls->id); fflush(stderr);
+			} else {
+				type ^= interfaces.At(--interfaces_len);
+				auto tcid = type.type_class_id();
+				if (tcid < 0 || (size_t)tcid >= classes.size()) {
+					fprintf(stderr, "DBG LCT bad mixin tcid id=%u tcid=%d\n", dartCls->id, (int)tcid); fflush(stderr);
+				} else {
+					dartCls->mixin = classes[tcid];
+				}
+			}
 		}
 		for (auto i = 0; i < interfaces_len; i++) {
 			type ^= interfaces.At(i);
-			dartCls->interfaces.push_back(classes[type.type_class_id()]);
+			auto tcid = type.type_class_id();
+			if (tcid < 0 || (size_t)tcid >= classes.size()) {
+				fprintf(stderr, "DBG LCT bad iface tcid id=%u tcid=%d\n", dartCls->id, (int)tcid); fflush(stderr);
+				continue;
+			}
+			dartCls->interfaces.push_back(classes[tcid]);
 		}
 	}
+	fprintf(stderr, "DBG LCT post2 done\n"); fflush(stderr);
 }
 
 void DartApp::loadStubs(dart::ObjectStore* store)
