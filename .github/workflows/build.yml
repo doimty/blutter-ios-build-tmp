@@ -21,6 +21,7 @@ jobs:
         run: |
           cp "$GITHUB_WORKSPACE/ci/extract_dart_info.py" blutter/extract_dart_info.py
           cp "$GITHUB_WORKSPACE/ci/blutter.py" blutter/blutter.py
+          cp "$GITHUB_WORKSPACE/ci/DartApp.cpp" blutter/blutter/src/DartApp.cpp
       - name: Run blutter
         run: |
           python3 blutter/blutter.py "$GITHUB_WORKSPACE/ios_in" "$GITHUB_WORKSPACE/out" 2>&1 | tee "$GITHUB_WORKSPACE/blutter.log"
