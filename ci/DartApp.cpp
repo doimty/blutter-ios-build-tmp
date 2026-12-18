@@ -537,9 +537,12 @@ void DartApp::findFunctionInHeap()
 
 void DartApp::finalizeFunctionsInfo()
 {
+	fprintf(stderr, "DBG fin enter functions=%zu\n", functions.size()); fflush(stderr);
 	auto& parentFn = dart::Function::Handle();
 	std::unordered_map<uint64_t, DartFunction*> pending_functions;
+	size_t fin_i = 0;
 	for (auto& [_, dartFn] : functions) {
+		if ((fin_i++ % 1000) == 0) { fprintf(stderr, "DBG fin1 i=%zu\n", fin_i); fflush(stderr); }
 		// update parent pointer
 		if (dartFn->parent) {
 			parentFn = dart::FunctionPtr((intptr_t)dartFn->parent);
@@ -562,9 +565,11 @@ void DartApp::finalizeFunctionsInfo()
 
 		// TODO: handle function result type and paramters type
 	}
+	fprintf(stderr, "DBG fin1 done pending=%zu\n", pending_functions.size()); fflush(stderr);
 
 	std::unordered_map<uint64_t, DartFunction*> new_functions;
 	while (!pending_functions.empty()) {
+		fprintf(stderr, "DBG fin2 while pending=%zu\n", pending_functions.size()); fflush(stderr);
 		for (auto& [dartFn_ep, dartFn] : pending_functions) {
 			if (dartFn->parent) {
 				parentFn = dart::FunctionPtr((intptr_t)dartFn->parent);
@@ -601,12 +606,16 @@ void DartApp::finalizeFunctionsInfo()
 			dartFn->parent = nullptr;
 		}
 	}
+	fprintf(stderr, "DBG fin3 param loop functions=%zu\n", functions.size()); fflush(stderr);
 
 	// extract function parameters
 	// Note: Signature is dropped in most function
 	auto& func = dart::Function::Handle();
+	size_t par_i = 0;
 	for (auto& [_, dartFn] : functions) {
+		if ((par_i++ % 500) == 0) { fprintf(stderr, "DBG fin3 i=%zu\n", par_i); fflush(stderr); }
 		func = dartFn->ptr;
+		if ((par_i % 500) == 1) { fprintf(stderr, "DBG fin3 signature...\n"); fflush(stderr); }
 		const auto sigPtr = func.signature();
 		if (!sigPtr.IsHeapObject())
 			continue;
