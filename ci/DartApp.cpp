@@ -640,15 +640,26 @@ void DartApp::finalizeFunctionsInfo()
 	// Note: Signature is dropped in most function
 	auto& func = dart::Function::Handle();
 	size_t par_i = 0;
+	size_t null_ptr_funcs = 0, bad_sig_cid = 0;
 	for (auto& [_, dartFn] : functions) {
 		if ((par_i++ % 500) == 0) { fprintf(stderr, "DBG fin3 i=%zu\n", par_i); fflush(stderr); }
 		func = dartFn->ptr;
 		if ((par_i % 500) == 1) { fprintf(stderr, "DBG fin3 signature...\n"); fflush(stderr); }
 		if (par_i <= 3) { fprintf(stderr, "DBG sig call signature\n"); fflush(stderr); }
+		if ((intptr_t)(dart::FunctionPtr&)dartFn->ptr == (intptr_t)dart::Object::null()) {
+			++null_ptr_funcs;
+			continue;
+		}
 		const auto sigPtr = func.signature();
-		if (par_i <= 3) { fprintf(stderr, "DBG sig got heap=%d\n", (int)sigPtr.IsHeapObject()); fflush(stderr); }
+		if (par_i <= 3) { fprintf(stderr, "DBG sig got heap=%d cid=%d\n", (int)sigPtr.IsHeapObject(), (int)sigPtr.GetClassId()); fflush(stderr); }
 		if (!sigPtr.IsHeapObject())
 			continue;
+		if (sigPtr.GetClassId() != dart::kFunctionTypeCid) {
+			if (bad_sig_cid < 8) fprintf(stderr, "DBG sig bad cid=%d\n", (int)sigPtr.GetClassId());
+			fflush(stderr);
+			++bad_sig_cid;
+			continue;
+		}
 		const auto& sig = dart::FunctionType::Handle(sigPtr);
 		if (par_i <= 3) { fprintf(stderr, "DBG sig handle null=%d\n", (int)sig.IsNull()); fflush(stderr); }
 		if (!sig.IsNull()) {
@@ -690,6 +701,7 @@ void DartApp::finalizeFunctionsInfo()
 			}
 		}
 	}
+	fprintf(stderr, "DBG fin3 done null_ptr=%zu bad_sig_cid=%zu\n", null_ptr_funcs, bad_sig_cid); fflush(stderr);
 }
 
 void DartApp::walkObject(dart::Object& obj)
