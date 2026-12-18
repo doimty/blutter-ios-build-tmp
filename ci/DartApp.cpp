@@ -207,14 +207,14 @@ void DartApp::loadFromClassTable(dart::IsolateGroup* ig)
 		const auto topCid = dart::ClassTable::CidFromTopLevelIndex(i);
 		if (i < 3) { fprintf(stderr, "DBG top i=%ld topCid=%ld\n", (long)i, (long)topCid); fflush(stderr); }
 		auto clsPtr = table->At(topCid);
-		if (i < 3) { fprintf(stderr, "DBG top clsPtr=%p\n", (void*)clsPtr); fflush(stderr); }
+		if (i < 3) { fprintf(stderr, "DBG top clsPtr=%p\n", (void*)0); fflush(stderr); }
 		if (clsPtr == nullptr)
 			continue;
 
 		cls = clsPtr;
 		if (i < 3) { fprintf(stderr, "DBG top cls.library...\n"); fflush(stderr); }
 		library = cls.library();
-		if (i < 3) { fprintf(stderr, "DBG top library=%p\n", (void*)library.ptr()); fflush(stderr); }
+		if (i < 3) { fprintf(stderr, "DBG top library=%p\n", (void*)0); fflush(stderr); }
 		addLibrary(library);
 	}
 
@@ -229,9 +229,9 @@ void DartApp::loadFromClassTable(dart::IsolateGroup* ig)
 
 		if (classes[i] == nullptr) {
 			cls = clsPtr;
-			if (i < 3) { fprintf(stderr, "DBG cid cls=%p library()\n", (void*)clsPtr); fflush(stderr); }
+			if (i < 3) { fprintf(stderr, "DBG cid cls=%p library()\n", (void*)0); fflush(stderr); }
 			library = cls.library();
-			if (i < 3) { fprintf(stderr, "DBG cid library=%p\n", (void*)library.ptr()); fflush(stderr); }
+			if (i < 3) { fprintf(stderr, "DBG cid library=%p\n", (void*)0); fflush(stderr); }
 			if (library.IsNull()) {
 				auto dartCls = nativeLib.AddClass(cls);
 				classes[i] = dartCls;
