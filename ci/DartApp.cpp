@@ -166,15 +166,20 @@ void DartApp::LoadInfo()
 	fprintf(stderr, "DBG LoadInfo store=%p\n", (void*)store); fflush(stderr);
 
 	// load pre-defined stub
+	fprintf(stderr, "DBG LoadInfo loadStubs enter\n"); fflush(stderr);
 	loadStubs(store);
+	fprintf(stderr, "DBG LoadInfo loadStubs done\n"); fflush(stderr);
 
 	// getting hidden functions from InstructionsTable are not compatible against old Dart version
 	// find all Code object in heap is a work around for getting all functions
 	findFunctionInHeap();
+	fprintf(stderr, "DBG LoadInfo findFunctionInHeap done\n"); fflush(stderr);
 
 	loadFromObjectPool();
+	fprintf(stderr, "DBG LoadInfo loadFromObjectPool done\n"); fflush(stderr);
 
 	finalizeFunctionsInfo();
+	fprintf(stderr, "DBG LoadInfo finalize done\n"); fflush(stderr);
 
 	//auto fieldTable = isolate->field_table(); //contains only sentinel, null, false, 0
 
