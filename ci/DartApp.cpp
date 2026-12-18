@@ -644,12 +644,17 @@ void DartApp::finalizeFunctionsInfo()
 		if ((par_i++ % 500) == 0) { fprintf(stderr, "DBG fin3 i=%zu\n", par_i); fflush(stderr); }
 		func = dartFn->ptr;
 		if ((par_i % 500) == 1) { fprintf(stderr, "DBG fin3 signature...\n"); fflush(stderr); }
+		if (par_i <= 3) { fprintf(stderr, "DBG sig call signature\n"); fflush(stderr); }
 		const auto sigPtr = func.signature();
+		if (par_i <= 3) { fprintf(stderr, "DBG sig got heap=%d\n", (int)sigPtr.IsHeapObject()); fflush(stderr); }
 		if (!sigPtr.IsHeapObject())
 			continue;
 		const auto& sig = dart::FunctionType::Handle(sigPtr);
+		if (par_i <= 3) { fprintf(stderr, "DBG sig handle null=%d\n", (int)sig.IsNull()); fflush(stderr); }
 		if (!sig.IsNull()) {
+			if (par_i <= 3) { fprintf(stderr, "DBG sig result_type\n"); fflush(stderr); }
 			dartFn->Signature().returnType = TypeDb()->FindOrAdd(sig.result_type());
+			if (par_i <= 3) { fprintf(stderr, "DBG sig result done\n"); fflush(stderr); }
 
 			// function type paramaters
 			const auto& type_params = dart::TypeParameters::Handle(sig.type_parameters());
@@ -658,15 +663,19 @@ void DartApp::finalizeFunctionsInfo()
 				//type_params.Print(dart::Thread::Current(), zone, false, 0, dart::Object::kScrubbedName, &buffer);
 			}
 
+			if (par_i <= 3) { fprintf(stderr, "DBG sig nums\n"); fflush(stderr); }
 			const intptr_t num_params = sig.NumParameters();
 			const intptr_t num_fixed_params = sig.num_fixed_parameters();
 			const intptr_t num_opt_pos_params = sig.NumOptionalPositionalParameters();
 			const intptr_t num_opt_named_params = sig.NumOptionalNamedParameters();
 			const intptr_t num_opt_params = num_opt_pos_params + num_opt_named_params;
+			if (par_i <= 3) { fprintf(stderr, "DBG sig nums n=%ld fixed=%ld\n", (long)num_params, (long)num_fixed_params); fflush(stderr); }
 
 			auto& dname = dart::String::Handle();
 			for (intptr_t i = 0; i < num_params; i++) {
+				if (par_i <= 3) { fprintf(stderr, "DBG sig param %ld\n", (long)i); fflush(stderr); }
 				auto dtype = TypeDb()->FindOrAdd(sig.ParameterTypeAt(i));
+				if (par_i <= 3) { fprintf(stderr, "DBG sig param %ld type ok\n", (long)i); fflush(stderr); }
 				auto isRequired = false;
 				std::string name;
 
