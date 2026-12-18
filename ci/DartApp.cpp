@@ -324,6 +324,7 @@ void DartApp::loadStubs(dart::ObjectStore* store)
 	// Note: some stub might contain multiple of duplicated stubs
 	// these stubs are called "_iso_stub_" in runtime/vm/stub_code.cc
 #define DO(member, name) \
+	fprintf(stderr, "DBG stub %s\n", #name); fflush(stderr); \
 	ptr = store->member(); \
 	code = ptr; \
 	ep_addr = code.EntryPoint() - base(); \
@@ -337,13 +338,16 @@ void DartApp::loadStubs(dart::ObjectStore* store)
 #endif
 #undef DO
 	
+	fprintf(stderr, "DBG throw_stub\n"); fflush(stderr);
 	code = store->throw_stub();
 	throwStubAddr = code.EntryPoint();
+	fprintf(stderr, "DBG vmstub init check\n"); fflush(stderr);
 
 	// load VM stub code
 	// the dart entry point "static void main()" is a LazyCompileVMStub which call "main" stub (a real main)
 	ASSERT(dart::StubCode::HasBeenInitialized());
 #define DO(name) {\
+	fprintf(stderr, "DBG vmstub %s\n", #name); fflush(stderr); \
 		const auto& code = dart::StubCode::name(); \
 		ep_addr = code.EntryPoint() - base(); \
 		if (stubs.contains(ep_addr)) { \
